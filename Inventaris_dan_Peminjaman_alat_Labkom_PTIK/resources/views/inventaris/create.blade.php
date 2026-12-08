@@ -1,0 +1,89 @@
+@extends('layouts.app')
+
+@section('title', 'Tambah Inventaris')
+
+@section('content')
+<div class="card">
+    <div class="card-header">Tambah Data Inventaris</div>
+    <div class="card-body">
+        <form action="{{ route('inventaris.store') }}" method="POST">
+            @csrf
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Kategori *</label>
+                    <select name="category_id" class="form-select @error('category_id') is-invalid @enderror" required>
+                        <option value="">-- Pilih Kategori --</option>
+                        @foreach ($kategoris as $kategori)
+                            <option value="{{ $kategori->id }}" {{ old('category_id') == $kategori->id ? 'selected' : '' }}>
+                                {{ $kategori->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="col-md-6">
+                    <label class="form-label">Lokasi (Lab) *</label>
+                    <select name="location_id" class="form-select @error('location_id') is-invalid @enderror" required>
+                        <option value="">-- Pilih Lokasi --</option>
+                        @foreach ($lokasis as $lokasi)
+                            <option value="{{ $lokasi->id }}" {{ old('location_id') == $lokasi->id ? 'selected' : '' }}>
+                                {{ $lokasi->lab }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Kode Barang</label>
+                    <input type="text" name="code" class="form-control @error('code') is-invalid @enderror" value="{{ old('code') }}">
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Nama Barang *</label>
+                    <input type="text" name="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name') }}" required>
+                </div>
+
+                <div class="col-md-4">
+                    <label class="form-label">Merek / Model</label>
+                    <input type="text" name="brand_model" class="form-control @error('brand_model') is-invalid @enderror" value="{{ old('brand_model') }}">
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">Tahun Pembelian</label>
+                    <input type="number" name="purchase_year" class="form-control @error('purchase_year') is-invalid @enderror" value="{{ old('purchase_year') }}" min="1990" max="{{ date('Y') }}">
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">Jumlah Baik *</label>
+                    <input type="number" name="qty_baik" class="form-control @error('qty_baik') is-invalid @enderror" value="{{ old('qty_baik', 0) }}" min="0" required>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">Jumlah Kurang Baik *</label>
+                    <input type="number" name="qty_kurang_baik" class="form-control @error('qty_kurang_baik') is-invalid @enderror" value="{{ old('qty_kurang_baik', 0) }}" min="0" required>
+                </div>
+
+                <div class="col-md-3">
+                    <label class="form-label">Jumlah Rusak *</label>
+                    <input type="number" name="qty_rusak" class="form-control @error('qty_rusak') is-invalid @enderror" value="{{ old('qty_rusak', 0) }}" min="0" required>
+                </div>
+
+                <div class="col-md-12">
+                    <label class="form-label">Lokasi Spesifik</label>
+                    <input type="text" name="specific_location" class="form-control @error('specific_location') is-invalid @enderror" value="{{ old('specific_location') }}" placeholder="Contoh: Rak 2, Meja Dosen">
+                </div>
+
+                <div class="col-md-12">
+                    <label class="form-label">Catatan</label>
+                    <textarea name="notes" rows="3" class="form-control @error('notes') is-invalid @enderror">{{ old('notes') }}</textarea>
+                </div>
+            </div>
+
+            <div class="mt-3">
+                <button type="submit" class="btn btn-primary">Simpan</button>
+                <a href="{{ route('inventaris.index') }}" class="btn btn-secondary">Batal</a>
+            </div>
+        </form>
+    </div>
+</div>
+@endsection
