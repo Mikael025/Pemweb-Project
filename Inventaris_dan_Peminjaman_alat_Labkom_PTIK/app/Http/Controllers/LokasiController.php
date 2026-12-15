@@ -2,55 +2,90 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreLokasiRequest;
+use App\Http\Requests\UpdateLokasiRequest;
 use App\Models\lokasi;
-use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\View\View;
 
-class LokasiController extends Controller
+class LokasiController extends Controller implements HasMiddleware
 {
-    public function index()
+    /**
+     * Mendaftarkan middleware permission untuk setiap aksi controller lokasi.
+     *
+     * @return array<int, Middleware>
+     */
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:lokasi.view', only: ['index']),
+            new Middleware('permission:lokasi.create', only: ['create', 'store']),
+            new Middleware('permission:lokasi.edit', only: ['edit', 'update']),
+            new Middleware('permission:lokasi.delete', only: ['destroy']),
+        ];
+    }
+
+    /**
+     * Menampilkan daftar lokasi laboratorium dengan paginasi.
+     */
+    public function index(): View
     {
         $lokasis = lokasi::latest()->paginate(10);
+
         return view('lokasi.index', compact('lokasis'));
     }
 
-    public function create()
+    /**
+     * Menampilkan formulir tambah lokasi baru.
+     */
+    public function create(): View
     {
         return view('lokasi.create');
     }
 
-    public function store(Request $request)
+    /**
+     * Menyimpan data lokasi baru yang sudah lolos validasi Form Request.
+     */
+    public function store(StoreLokasiRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'lab'       => 'required|string|max:255',
-            'keteragan' => 'nullable|string', // sesuaikan jika di migration ditulis 'keterangan'
-        ]);
+        lokasi::create($request->validated());
 
-        lokasi::create($validated);
-
-        return redirect()->route('lokasi.index')->with('success', 'Lokasi berhasil ditambahkan.');
+        return redirect()
+            ->route('lokasi.index')
+            ->with('success', 'Lokasi berhasil ditambahkan.');
     }
 
-    public function edit(lokasi $lokasi)
+    /**
+     * Menampilkan formulir ubah data lokasi.
+     */
+    public function edit(lokasi $lokasi): View
     {
         return view('lokasi.edit', compact('lokasi'));
     }
 
-    public function update(Request $request, lokasi $lokasi)
+    /**
+     * Memperbarui data lokasi yang sudah lolos validasi Form Request.
+     */
+    public function update(UpdateLokasiRequest $request, lokasi $lokasi): RedirectResponse
     {
-        $validated = $request->validate([
-            'lab'       => 'required|string|max:255',
-            'keteragan' => 'nullable|string',
-        ]);
+        $lokasi->update($request->validated());
 
-        $lokasi->update($validated);
-
-        return redirect()->route('lokasi.index')->with('success', 'Lokasi berhasil diperbarui.');
+        return redirect()
+            ->route('lokasi.index')
+            ->with('success', 'Lokasi berhasil diperbarui.');
     }
 
-    public function destroy(lokasi $lokasi)
+    /**
+     * Menghapus data lokasi dari basis data.
+     */
+    public function destroy(lokasi $lokasi): RedirectResponse
     {
         $lokasi->delete();
 
-        return redirect()->route('lokasi.index')->with('success', 'Lokasi berhasil dihapus.');
+        return redirect()
+            ->route('lokasi.index')
+            ->with('success', 'Lokasi berhasil dihapus.');
     }
 }

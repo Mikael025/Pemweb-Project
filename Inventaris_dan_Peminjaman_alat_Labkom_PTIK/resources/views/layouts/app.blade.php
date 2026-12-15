@@ -10,22 +10,53 @@
 
 <nav class="navbar navbar-expand-lg navbar-dark bg-dark mb-4">
     <div class="container">
-        <a class="navbar-brand" href="{{ route('inventaris.index') }}">Labkom PTIK</a>
+        <a class="navbar-brand" href="{{ auth()->check() ? route('inventaris.index') : url('/') }}">Labkom PTIK</a>
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
             <span class="navbar-toggler-icon"></span>
         </button>
         <div class="collapse navbar-collapse" id="navbarNav">
-            <ul class="navbar-nav">
-                <li class="nav-item">
-                    <a class="nav-link {{ request()->routeIs('inventaris.*') ? 'active' : '' }}" href="{{ route('inventaris.index') }}">Inventaris</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link {{ request()->routeIs('kategori.*') ? 'active' : '' }}" href="{{ route('kategori.index') }}">Kategori</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link {{ request()->routeIs('lokasi.*') ? 'active' : '' }}" href="{{ route('lokasi.index') }}">Lokasi</a>
-                </li>
-            </ul>
+            @auth
+                <ul class="navbar-nav me-auto">
+                    @can('inventaris.view')
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('inventaris.*') ? 'active' : '' }}" href="{{ route('inventaris.index') }}">Inventaris</a>
+                        </li>
+                    @endcan
+                    @can('kategori.view')
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('kategori.*') ? 'active' : '' }}" href="{{ route('kategori.index') }}">Kategori</a>
+                        </li>
+                    @endcan
+                    @can('lokasi.view')
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('lokasi.*') ? 'active' : '' }}" href="{{ route('lokasi.index') }}">Lokasi</a>
+                        </li>
+                    @endcan
+                    @can('peminjaman.view')
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('peminjaman.*') ? 'active' : '' }}" href="{{ route('peminjaman.index') }}">Peminjaman</a>
+                        </li>
+                    @endcan
+                </ul>
+                <div class="d-flex align-items-center gap-2 text-light">
+                    <span class="small">
+                        {{ auth()->user()->name }}
+                        @if (auth()->user()->getRoleNames()->isNotEmpty())
+                            <span class="badge bg-secondary text-uppercase ms-1">{{ auth()->user()->getRoleNames()->implode(', ') }}</span>
+                        @endif
+                    </span>
+                    <form action="{{ route('logout') }}" method="POST" class="d-inline">
+                        @csrf
+                        <button type="submit" class="btn btn-outline-light btn-sm">Keluar</button>
+                    </form>
+                </div>
+            @else
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('login') ? 'active' : '' }}" href="{{ route('login') }}">Masuk</a>
+                    </li>
+                </ul>
+            @endauth
         </div>
     </div>
 </nav>

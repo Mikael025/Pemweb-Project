@@ -2,55 +2,90 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreKategoriRequest;
+use App\Http\Requests\UpdateKategoriRequest;
 use App\Models\kategori;
-use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\View\View;
 
-class KategoriController extends Controller
+class KategoriController extends Controller implements HasMiddleware
 {
-    public function index()
+    /**
+     * Mendaftarkan middleware permission untuk setiap aksi controller kategori.
+     *
+     * @return array<int, Middleware>
+     */
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:kategori.view', only: ['index']),
+            new Middleware('permission:kategori.create', only: ['create', 'store']),
+            new Middleware('permission:kategori.edit', only: ['edit', 'update']),
+            new Middleware('permission:kategori.delete', only: ['destroy']),
+        ];
+    }
+
+    /**
+     * Menampilkan daftar kategori alat dengan paginasi.
+     */
+    public function index(): View
     {
         $kategoris = kategori::latest()->paginate(10);
+
         return view('kategori.index', compact('kategoris'));
     }
 
-    public function create()
+    /**
+     * Menampilkan formulir tambah kategori baru.
+     */
+    public function create(): View
     {
         return view('kategori.create');
     }
 
-    public function store(Request $request)
+    /**
+     * Menyimpan data kategori baru yang sudah lolos validasi Form Request.
+     */
+    public function store(StoreKategoriRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'name'        => 'required|string|max:255|unique:kategoris,name', // sesuaikan nama tabel jika bukan 'kategoris'
-            'description' => 'nullable|string',
-        ]);
+        kategori::create($request->validated());
 
-        kategori::create($validated);
-
-        return redirect()->route('kategori.index')->with('success', 'Kategori berhasil ditambahkan.');
+        return redirect()
+            ->route('kategori.index')
+            ->with('success', 'Kategori berhasil ditambahkan.');
     }
 
-    public function edit(kategori $kategori)
+    /**
+     * Menampilkan formulir ubah data kategori.
+     */
+    public function edit(kategori $kategori): View
     {
         return view('kategori.edit', compact('kategori'));
     }
 
-    public function update(Request $request, kategori $kategori)
+    /**
+     * Memperbarui data kategori yang sudah lolos validasi Form Request.
+     */
+    public function update(UpdateKategoriRequest $request, kategori $kategori): RedirectResponse
     {
-        $validated = $request->validate([
-            'name'        => 'required|string|max:255|unique:kategoris,name,' . $kategori->id,
-            'description' => 'nullable|string',
-        ]);
+        $kategori->update($request->validated());
 
-        $kategori->update($validated);
-
-        return redirect()->route('kategori.index')->with('success', 'Kategori berhasil diperbarui.');
+        return redirect()
+            ->route('kategori.index')
+            ->with('success', 'Kategori berhasil diperbarui.');
     }
 
-    public function destroy(kategori $kategori)
+    /**
+     * Menghapus kategori dari basis data.
+     */
+    public function destroy(kategori $kategori): RedirectResponse
     {
         $kategori->delete();
 
-        return redirect()->route('kategori.index')->with('success', 'Kategori berhasil dihapus.');
+        return redirect()
+            ->route('kategori.index')
+            ->with('success', 'Kategori berhasil dihapus.');
     }
 }
