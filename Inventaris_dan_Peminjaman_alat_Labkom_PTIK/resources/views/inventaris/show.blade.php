@@ -6,7 +6,9 @@
 <div class="card">
     <div class="card-header d-flex justify-content-between align-items-center">
         <span>Detail Inventaris: {{ $inventari->name }}</span>
-        <a href="{{ route('inventaris.edit', $inventari) }}" class="btn btn-sm btn-warning">Edit</a>
+        @can('inventaris.edit')
+            <a href="{{ route('inventaris.edit', $inventari) }}" class="btn btn-sm btn-warning">Edit</a>
+        @endcan
     </div>
     <div class="card-body">
         <table class="table table-bordered mb-0">

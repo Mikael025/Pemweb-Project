@@ -5,7 +5,9 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-3">
     <h4 class="mb-0">Data Inventaris</h4>
-    <a href="{{ route('inventaris.create') }}" class="btn btn-primary">+ Tambah Inventaris</a>
+    @can('inventaris.create')
+        <a href="{{ route('inventaris.create') }}" class="btn btn-primary">+ Tambah Inventaris</a>
+    @endcan
 </div>
 
 {{-- Filter & Pencarian --}}
@@ -73,12 +75,16 @@
                         <td><span class="badge bg-danger">{{ $item->qty_rusak }}</span></td>
                         <td>
                             <a href="{{ route('inventaris.show', $item) }}" class="btn btn-sm btn-info text-white">Detail</a>
-                            <a href="{{ route('inventaris.edit', $item) }}" class="btn btn-sm btn-warning">Edit</a>
-                            <form action="{{ route('inventaris.destroy', $item) }}" method="POST" class="d-inline" onsubmit="return confirm('Yakin ingin menghapus data ini?')">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
-                            </form>
+                            @can('inventaris.edit')
+                                <a href="{{ route('inventaris.edit', $item) }}" class="btn btn-sm btn-warning">Edit</a>
+                            @endcan
+                            @can('inventaris.delete')
+                                <form action="{{ route('inventaris.destroy', $item) }}" method="POST" class="d-inline" onsubmit="return confirm('Yakin ingin menghapus data ini?')">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-sm btn-danger">Hapus</button>
+                                </form>
+                            @endcan
                         </td>
                     </tr>
                 @empty

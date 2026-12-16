@@ -19,6 +19,9 @@
                             </option>
                         @endforeach
                     </select>
+                    @error('category_id')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
 
                 <div class="col-md-6">
@@ -31,51 +34,81 @@
                             </option>
                         @endforeach
                     </select>
+                    @error('location_id')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
 
                 <div class="col-md-4">
                     <label class="form-label">Kode Barang</label>
                     <input type="text" name="code" class="form-control @error('code') is-invalid @enderror" value="{{ old('code') }}">
+                    @error('code')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
 
                 <div class="col-md-4">
                     <label class="form-label">Nama Barang *</label>
                     <input type="text" name="name" class="form-control @error('name') is-invalid @enderror" value="{{ old('name') }}" required>
+                    @error('name')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
 
                 <div class="col-md-4">
                     <label class="form-label">Merek / Model</label>
                     <input type="text" name="brand_model" class="form-control @error('brand_model') is-invalid @enderror" value="{{ old('brand_model') }}">
+                    @error('brand_model')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
 
                 <div class="col-md-3">
                     <label class="form-label">Tahun Pembelian</label>
                     <input type="number" name="purchase_year" class="form-control @error('purchase_year') is-invalid @enderror" value="{{ old('purchase_year') }}" min="1990" max="{{ date('Y') }}">
+                    @error('purchase_year')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
 
                 <div class="col-md-3">
                     <label class="form-label">Jumlah Baik *</label>
                     <input type="number" name="qty_baik" class="form-control @error('qty_baik') is-invalid @enderror" value="{{ old('qty_baik', 0) }}" min="0" required>
+                    @error('qty_baik')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
 
                 <div class="col-md-3">
                     <label class="form-label">Jumlah Kurang Baik *</label>
                     <input type="number" name="qty_kurang_baik" class="form-control @error('qty_kurang_baik') is-invalid @enderror" value="{{ old('qty_kurang_baik', 0) }}" min="0" required>
+                    @error('qty_kurang_baik')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
 
                 <div class="col-md-3">
                     <label class="form-label">Jumlah Rusak *</label>
                     <input type="number" name="qty_rusak" class="form-control @error('qty_rusak') is-invalid @enderror" value="{{ old('qty_rusak', 0) }}" min="0" required>
+                    @error('qty_rusak')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
 
                 <div class="col-md-12">
                     <label class="form-label">Lokasi Spesifik</label>
                     <input type="text" name="specific_location" class="form-control @error('specific_location') is-invalid @enderror" value="{{ old('specific_location') }}" placeholder="Contoh: Rak 2, Meja Dosen">
+                    @error('specific_location')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
 
                 <div class="col-md-12">
                     <label class="form-label">Catatan</label>
                     <textarea name="notes" rows="3" class="form-control @error('notes') is-invalid @enderror">{{ old('notes') }}</textarea>
+                    @error('notes')
+                        <div class="invalid-feedback">{{ $message }}</div>
+                    @enderror
                 </div>
             </div>
 

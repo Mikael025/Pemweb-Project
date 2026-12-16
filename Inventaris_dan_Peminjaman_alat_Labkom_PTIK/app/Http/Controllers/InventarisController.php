@@ -2,29 +2,55 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreInventarisRequest;
+use App\Http\Requests\UpdateInventarisRequest;
 use App\Models\inventaris;
 use App\Models\kategori;
 use App\Models\lokasi;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\View\View;
 
-class InventarisController extends Controller
+class InventarisController extends Controller implements HasMiddleware
 {
-    public function index(Request $request)
+    /**
+     * Mendaftarkan middleware permission untuk setiap aksi controller inventaris.
+     *
+     * @return array<int, Middleware>
+     */
+    public static function middleware(): array
+    {
+        return [
+            new Middleware('permission:inventaris.view', only: ['index', 'show']),
+            new Middleware('permission:inventaris.create', only: ['create', 'store']),
+            new Middleware('permission:inventaris.edit', only: ['edit', 'update']),
+            new Middleware('permission:inventaris.delete', only: ['destroy']),
+        ];
+    }
+
+    /**
+     * Menampilkan daftar inventaris beserta pencarian dan filter kategori/lokasi.
+     */
+    public function index(Request $request): View
     {
         $query = inventaris::with(['category', 'location']);
 
-        // Fitur pencarian & filter opsional berdasarkan kategori/lokasi
         if ($request->filled('search')) {
-            $query->where('name', 'like', '%' . $request->search . '%')
-                  ->orWhere('code', 'like', '%' . $request->search . '%');
+            $search = $request->string('search')->toString();
+            $query->where(function ($q) use ($search): void {
+                $q->where('name', 'like', '%' . $search . '%')
+                    ->orWhere('code', 'like', '%' . $search . '%');
+            });
         }
 
         if ($request->filled('category_id')) {
-            $query->where('category_id', $request->category_id);
+            $query->where('category_id', $request->integer('category_id'));
         }
 
         if ($request->filled('location_id')) {
-            $query->where('location_id', $request->location_id);
+            $query->where('location_id', $request->integer('location_id'));
         }
 
         $inventaris = $query->latest()->paginate(10)->withQueryString();
@@ -34,7 +60,10 @@ class InventarisController extends Controller
         return view('inventaris.index', compact('inventaris', 'kategoris', 'lokasis'));
     }
 
-    public function create()
+    /**
+     * Menampilkan formulir tambah data inventaris baru.
+     */
+    public function create(): View
     {
         $kategoris = kategori::all();
         $lokasis = lokasi::all();
@@ -42,41 +71,32 @@ class InventarisController extends Controller
         return view('inventaris.create', compact('kategoris', 'lokasis'));
     }
 
-    public function store(Request $request)
+    /**
+     * Menyimpan data inventaris baru yang sudah lolos validasi Form Request.
+     */
+    public function store(StoreInventarisRequest $request): RedirectResponse
     {
-        $validated = $request->validate([
-            'category_id'       => 'required|exists:kategoris,id', // sesuaikan nama tabel jika bukan 'kategoris'
-            'location_id'       => 'required|exists:lokasis,id',   // sesuaikan nama tabel jika bukan 'lokasis'
-            'code'              => 'nullable|string|max:100|unique:inventaris,code',
-            'name'              => 'required|string|max:255',
-            'brand_model'       => 'nullable|string|max:255',
-            'purchase_year'     => 'nullable|integer|digits:4|min:1990|max:' . date('Y'),
-            'qty_baik'          => 'required|integer|min:0',
-            'qty_kurang_baik'   => 'required|integer|min:0',
-            'qty_rusak'         => 'required|integer|min:0',
-            'specific_location' => 'nullable|string|max:255',
-            'notes'             => 'nullable|string',
-        ]);
+        inventaris::create($request->validated());
 
-        // Cegah input barang dengan total jumlah 0
-        if (($validated['qty_baik'] + $validated['qty_kurang_baik'] + $validated['qty_rusak']) < 1) {
-            return back()
-                ->withErrors(['qty_baik' => 'Minimal harus ada 1 barang (Baik, Kurang Baik, atau Rusak).'])
-                ->withInput();
-        }
-
-        inventaris::create($validated);
-
-        return redirect()->route('inventaris.index')->with('success', 'Data inventaris berhasil ditambahkan.');
+        return redirect()
+            ->route('inventaris.index')
+            ->with('success', 'Data inventaris berhasil ditambahkan.');
     }
 
-    public function show(inventaris $inventari)
+    /**
+     * Menampilkan rincian satu data inventaris beserta kategori dan lokasinya.
+     */
+    public function show(inventaris $inventari): View
     {
         $inventari->load(['category', 'location']);
+
         return view('inventaris.show', compact('inventari'));
     }
 
-    public function edit(inventaris $inventari)
+    /**
+     * Menampilkan formulir ubah data inventaris.
+     */
+    public function edit(inventaris $inventari): View
     {
         $kategoris = kategori::all();
         $lokasis = lokasi::all();
@@ -84,37 +104,27 @@ class InventarisController extends Controller
         return view('inventaris.edit', compact('inventari', 'kategoris', 'lokasis'));
     }
 
-    public function update(Request $request, inventaris $inventari)
+    /**
+     * Memperbarui data inventaris yang sudah lolos validasi Form Request.
+     */
+    public function update(UpdateInventarisRequest $request, inventaris $inventari): RedirectResponse
     {
-        $validated = $request->validate([
-            'category_id'       => 'required|exists:kategoris,id',
-            'location_id'       => 'required|exists:lokasis,id',
-            'code'              => 'nullable|string|max:100|unique:inventaris,code,' . $inventari->id,
-            'name'              => 'required|string|max:255',
-            'brand_model'       => 'nullable|string|max:255',
-            'purchase_year'     => 'nullable|integer|digits:4|min:1990|max:' . date('Y'),
-            'qty_baik'          => 'required|integer|min:0',
-            'qty_kurang_baik'   => 'required|integer|min:0',
-            'qty_rusak'         => 'required|integer|min:0',
-            'specific_location' => 'nullable|string|max:255',
-            'notes'             => 'nullable|string',
-        ]);
+        $inventari->update($request->validated());
 
-        if (($validated['qty_baik'] + $validated['qty_kurang_baik'] + $validated['qty_rusak']) < 1) {
-            return back()
-                ->withErrors(['qty_baik' => 'Minimal harus ada 1 barang (Baik, Kurang Baik, atau Rusak).'])
-                ->withInput();
-        }
-
-        $inventari->update($validated);
-
-        return redirect()->route('inventaris.index')->with('success', 'Data inventaris berhasil diperbarui.');
+        return redirect()
+            ->route('inventaris.index')
+            ->with('success', 'Data inventaris berhasil diperbarui.');
     }
 
-    public function destroy(inventaris $inventari)
+    /**
+     * Menghapus satu data inventaris dari basis data.
+     */
+    public function destroy(inventaris $inventari): RedirectResponse
     {
         $inventari->delete();
 
-        return redirect()->route('inventaris.index')->with('success', 'Data inventaris berhasil dihapus.');
+        return redirect()
+            ->route('inventaris.index')
+            ->with('success', 'Data inventaris berhasil dihapus.');
     }
 }

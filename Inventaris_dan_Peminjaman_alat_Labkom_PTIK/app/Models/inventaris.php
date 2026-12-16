@@ -24,11 +24,11 @@ class inventaris extends Model
 
     public function category()
     {
-        return $this->belongsTo(kategori::class);
+        return $this->belongsTo(kategori::class, 'category_id');
     }
 
     public function location()
     {
-        return $this->belongsTo(lokasi::class);
+        return $this->belongsTo(lokasi::class, 'location_id');
     }
 }

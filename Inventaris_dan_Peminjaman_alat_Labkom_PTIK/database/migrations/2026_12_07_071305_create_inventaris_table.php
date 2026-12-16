@@ -13,8 +13,8 @@ return new class extends Migration
     {
         Schema::create('inventaris', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('category_id')->constrained()->cascadeOnDelete(); // BL-02
-            $table->foreignId('location_id')->constrained()->cascadeOnDelete(); // BL-03 (Ruangan/Gedung)
+            $table->foreignId('category_id')->constrained('kategori')->cascadeOnDelete(); // BL-02
+            $table->foreignId('location_id')->constrained('lokasi')->cascadeOnDelete(); // BL-03 (Ruangan/Gedung)
 
             $table->string('code')->nullable()->unique(); // No. Kode Barang (opsional/auto)
             $table->string('name');                       // Nama Barang
