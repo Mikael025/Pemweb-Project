@@ -1,12 +1,13 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use app\Http\Controllers\InventarisController;
-use app\Http\Controllers\KategoriController;
-use app\Http\Controllers\LokasiController;
+use App\Http\Controllers\KategoriController;
+use App\Http\Controllers\LokasiController;
+use App\Http\Controllers\InventarisController;
 
+// Redirect halaman utama langsung ke index inventaris
 Route::get('/', function () {
-    return view('welcome');
+    return redirect()->route('inventaris.index');
 });
 
 Route::resource('kategori', KategoriController::class);
