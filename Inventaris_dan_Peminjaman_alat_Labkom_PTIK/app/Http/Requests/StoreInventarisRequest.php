@@ -87,6 +87,9 @@ class StoreInventarisRequest extends FormRequest
             'brand_model.max' => 'Merek/model maksimal :max karakter.',
             'specific_location.max' => 'Lokasi spesifik maksimal :max karakter.',
             'notes.max' => 'Catatan maksimal :max karakter.',
+            'purchase_year.digits' => 'Tahun pembelian harus berupa :digits digit tahun.',
+            'purchase_year.min' => 'Tahun pembelian minimal tahun :min.',
+            'purchase_year.max' => 'Tahun pembelian tidak boleh melebihi tahun sekarang (:max).',
         ];
     }
 

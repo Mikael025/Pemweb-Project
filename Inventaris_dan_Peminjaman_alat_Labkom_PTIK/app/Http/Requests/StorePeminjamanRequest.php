@@ -30,10 +30,11 @@ class StorePeminjamanRequest extends FormRequest
             function (Validator $validator): void {
                 $alat = inventaris::find($this->input('inventaris_id'));
                 if ($alat && (int) $this->input('jumlah') > $alat->qty_baik) {
-                    $validator->errors()->add(
-                        'jumlah',
-                        "Stok alat kondisi baik hanya tersedia {$alat->qty_baik} unit."
-                    );
+                    $msg = "Stok alat kondisi baik hanya tersedia {$alat->qty_baik} unit.";
+                    if ($alat->qty_kurang_baik > 0) {
+                        $msg .= " Terdapat juga {$alat->qty_kurang_baik} unit dalam kondisi kurang baik yang dapat dipinjam.";
+                    }
+                    $validator->errors()->add('jumlah', $msg);
                 }
             },
         ];
@@ -43,8 +44,13 @@ class StorePeminjamanRequest extends FormRequest
     {
         return [
             'required' => ':attribute wajib diisi.',
-            'after_or_equal' => ':attribute tidak valid.',
-            'min' => ':attribute minimal :min.',
+            'integer' => ':attribute harus berupa bilangan bulat.',
+            'date' => ':attribute harus berupa tanggal yang valid.',
+            'exists' => ':attribute yang dipilih tidak valid atau tidak ditemukan.',
+            'jumlah.min' => 'Jumlah pinjam minimal :min unit.',
+            'tanggal_pinjam.after_or_equal' => 'Tanggal pinjam minimal hari ini.',
+            'tanggal_kembali.after_or_equal' => 'Tanggal kembali harus sama dengan atau setelah tanggal pinjam.',
+            'keperluan.max' => 'Keperluan peminjaman maksimal :max karakter.',
         ];
     }
 

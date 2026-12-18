@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\inventaris;
 use App\Models\kategori;
 use App\Models\lokasi;
+use App\Models\Peminjaman;
 use App\Models\User;
 use Database\Seeders\RolePermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -175,5 +176,80 @@ class ValidationTest extends TestCase
         $response->assertOk();
         $response->assertSee('Alat A');
         $response->assertDontSee('Alat B');
+    }
+
+    public function test_peminjaman_validation_rejects_empty_inputs_insufficient_stock_and_invalid_dates(): void
+    {
+        $kategori = kategori::create(['name' => 'Kabel']);
+        $lokasi = lokasi::create(['lab' => 'Lab Jaringan']);
+        $item = inventaris::create([
+            'category_id' => $kategori->id,
+            'location_id' => $lokasi->id,
+            'code' => 'KBL-01',
+            'name' => 'Crimping Tool',
+            'qty_baik' => 2,
+            'qty_kurang_baik' => 1,
+            'qty_rusak' => 0,
+        ]);
+
+        // Input kosong
+        $this->post(route('peminjaman.store'), [])
+            ->assertSessionHasErrors(['inventaris_id', 'jumlah', 'tanggal_pinjam', 'tanggal_kembali', 'keperluan']);
+
+        // Jumlah melebihi stok baik (tersedia 2, minta 5)
+        $this->post(route('peminjaman.store'), [
+            'inventaris_id' => $item->id,
+            'jumlah' => 5,
+            'tanggal_pinjam' => date('Y-m-d'),
+            'tanggal_kembali' => date('Y-m-d', strtotime('+1 day')),
+            'keperluan' => 'Praktikum jaringan',
+        ])->assertSessionHasErrors(['jumlah']);
+
+        // Tanggal pinjam sebelum hari ini (masa lalu)
+        $this->post(route('peminjaman.store'), [
+            'inventaris_id' => $item->id,
+            'jumlah' => 1,
+            'tanggal_pinjam' => date('Y-m-d', strtotime('-2 days')),
+            'tanggal_kembali' => date('Y-m-d'),
+            'keperluan' => 'Praktikum jaringan',
+        ])->assertSessionHasErrors(['tanggal_pinjam']);
+
+        // Tanggal kembali sebelum tanggal pinjam
+        $this->post(route('peminjaman.store'), [
+            'inventaris_id' => $item->id,
+            'jumlah' => 1,
+            'tanggal_pinjam' => date('Y-m-d', strtotime('+3 days')),
+            'tanggal_kembali' => date('Y-m-d', strtotime('+1 day')),
+            'keperluan' => 'Praktikum jaringan',
+        ])->assertSessionHasErrors(['tanggal_kembali']);
+
+        // Pengajuan valid berhasil
+        $this->post(route('peminjaman.store'), [
+            'inventaris_id' => $item->id,
+            'jumlah' => 2,
+            'tanggal_pinjam' => date('Y-m-d'),
+            'tanggal_kembali' => date('Y-m-d', strtotime('+2 days')),
+            'keperluan' => 'Praktikum kabel UTP',
+        ])->assertRedirect(route('peminjaman.index'));
+
+        $this->assertDatabaseHas('peminjaman', [
+            'inventaris_id' => $item->id,
+            'jumlah' => 2,
+            'status' => 'pending',
+        ]);
+    }
+
+    public function test_login_input_validation(): void
+    {
+        // Logout dulu untuk menguji form login sebagai tamu
+        auth()->logout();
+
+        $this->post(route('login.attempt'), [])
+            ->assertSessionHasErrors(['email', 'password']);
+
+        $this->post(route('login.attempt'), [
+            'email' => 'bukan-email-valid',
+            'password' => 'secret',
+        ])->assertSessionHasErrors(['email']);
     }
 }
