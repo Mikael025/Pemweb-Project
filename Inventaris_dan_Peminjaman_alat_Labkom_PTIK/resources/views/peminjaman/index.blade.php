@@ -23,6 +23,9 @@
                     <th>Tgl Kembali</th>
                     <th>Keperluan</th>
                     <th>Status</th>
+                    @hasanyrole('admin|teknisi')
+                        <th width="160">Aksi</th>
+                    @endhasanyrole
                 </tr>
             </thead>
             <tbody>
@@ -36,20 +39,29 @@
                         <td>{{ $item->tanggal_kembali }}</td>
                         <td>{{ $item->keperluan }}</td>
                         <td>
-                            @if ($item->status === 'pending')
-                                <span class="badge bg-warning text-dark">Pending</span>
-                            @elseif ($item->status === 'disetujui')
-                                <span class="badge bg-success">Disetujui</span>
-                            @elseif ($item->status === 'ditolak')
-                                <span class="badge bg-danger">Ditolak</span>
+                            @if ($item->status === 'sedang_dipinjam')
+                                <span class="badge bg-warning text-dark">Sedang Dipinjam</span>
                             @else
-                                <span class="badge bg-secondary">Dikembalikan</span>
+                                <span class="badge bg-success">Sudah Balik</span>
                             @endif
                         </td>
+                        @hasanyrole('admin|teknisi')
+                            <td>
+                                @if ($item->status === 'sedang_dipinjam')
+                                    <form action="{{ route('peminjaman.kembalikan', $item) }}" method="POST" onsubmit="return confirm('Tandai alat ini sudah dikembalikan?')">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit" class="btn btn-sm btn-success">Sudah Balik</button>
+                                    </form>
+                                @else
+                                    <span class="text-muted small">Selesai</span>
+                                @endif
+                            </td>
+                        @endhasanyrole
                     </tr>
                 @empty
                     <tr>
-                        <td colspan="8" class="text-center text-muted py-4">Belum ada data pengajuan peminjaman.</td>
+                        <td colspan="9" class="text-center text-muted py-4">Belum ada data pengajuan peminjaman.</td>
                     </tr>
                 @endforelse
             </tbody>
