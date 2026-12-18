@@ -6,12 +6,6 @@ use App\Http\Controllers\KategoriController;
 use App\Http\Controllers\LokasiController;
 use App\Http\Controllers\PeminjamanController;
 use Illuminate\Support\Facades\Route;
-<<<<<<< HEAD
-use App\Http\Controllers\KategoriController;
-use App\Http\Controllers\LokasiController;
-use App\Http\Controllers\InventarisController;
-=======
->>>>>>> origin/feature/form-peminjaman
 
 // Redirect halaman utama langsung ke index inventaris
 Route::get('/', function () {
