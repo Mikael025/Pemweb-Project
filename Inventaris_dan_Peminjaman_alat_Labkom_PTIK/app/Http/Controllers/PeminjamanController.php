@@ -7,9 +7,11 @@ use App\Models\inventaris;
 use App\Models\Peminjaman;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class PeminjamanController extends Controller implements HasMiddleware
@@ -19,19 +21,19 @@ class PeminjamanController extends Controller implements HasMiddleware
         return [
             new Middleware('permission:peminjaman.view', only: ['index']),
             new Middleware('permission:peminjaman.create', only: ['create', 'store']),
-            new Middleware('role:admin|teknisi', only: ['kembalikan']),
+            new Middleware('role:admin|teknisi|staff', only: ['kembalikan']),
         ];
     }
 
     public function index(): View
     {
-        $query = Peminjaman::with(['user', 'inventaris'])->latest();
+        $query = Peminjaman::with(['user', 'inventaris', 'penerima'])->latest();
 
         /** @var User $user */
         $user = Auth::user();
 
-        // Jika bukan admin/teknisi, hanya tampilkan riwayat peminjaman miliknya sendiri
-        if (! $user->hasAnyRole(['admin', 'teknisi'])) {
+        // Jika bukan admin/teknisi/staff, hanya tampilkan riwayat peminjaman miliknya sendiri
+        if (! $user->hasAnyRole(['admin', 'teknisi', 'staff'])) {
             $query->where('user_id', Auth::id());
         }
 
@@ -75,12 +77,45 @@ class PeminjamanController extends Controller implements HasMiddleware
             ->with('success', 'Pengajuan peminjaman alat berhasil. Status: Sedang Dipinjam.');
     }
 
-    public function kembalikan(Peminjaman $peminjaman): RedirectResponse
+    public function kembalikan(Request $request, Peminjaman $peminjaman): RedirectResponse
     {
-        $peminjaman->update(['status' => 'sudah_balik']);
+        /** @var User $user */
+        $user = Auth::user();
+
+        abort_unless(
+            $user->hasAnyRole(['admin', 'teknisi', 'staff']),
+            403,
+            'Hanya admin atau staff yang dapat memproses pengembalian barang.'
+        );
+
+        $statusSelesai = 'sudah_balik';
+
+        if ($peminjaman->status === $statusSelesai) {
+            return back()->with('error', 'Peminjaman ini sudah ditandai dikembalikan sebelumnya.');
+        }
+
+        if ($peminjaman->status !== 'sedang_dipinjam') {
+            return back()->with('error', 'Hanya peminjaman yang sedang dipinjam yang dapat dikembalikan.');
+        }
+
+        $validated = $request->validate([
+            'catatan_pengembalian' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        DB::transaction(function () use ($peminjaman, $statusSelesai, $validated) {
+            $peminjaman->update([
+                'status'               => $statusSelesai,
+                'tanggal_dikembalikan' => now(),
+                'diterima_oleh'        => Auth::id(),
+                'catatan_pengembalian' => $validated['catatan_pengembalian'] ?? null,
+            ]);
+
+            // Stok tersedia di create() sudah otomatis dihitung dari status 'sedang_dipinjam',
+            // sehingga tidak perlu menambah qty_baik secara manual di sini.
+        });
 
         return redirect()
             ->route('peminjaman.index')
-            ->with('success', 'Alat berhasil ditandai sudah balik.');
+            ->with('success', 'Pengembalian barang berhasil diproses.');
     }
 }
