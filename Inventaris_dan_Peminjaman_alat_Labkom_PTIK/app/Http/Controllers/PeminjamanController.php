@@ -68,7 +68,9 @@ class PeminjamanController extends Controller implements HasMiddleware
         $items = $request->input('items', []);
         $firstItem = $items[0] ?? ['inventaris_id' => null, 'jumlah' => 1];
 
-        DB::transaction(function () use ($request, $items, $firstItem) {
+        $mengandungKurangBaik = false;
+
+        DB::transaction(function () use ($request, $items, $firstItem, &$mengandungKurangBaik) {
             $peminjaman = Peminjaman::create([
                 'user_id'         => Auth::id(),
                 'inventaris_id'   => $firstItem['inventaris_id'],
@@ -84,12 +86,23 @@ class PeminjamanController extends Controller implements HasMiddleware
                     'inventaris_id' => $item['inventaris_id'],
                     'jumlah'        => $item['jumlah'],
                 ]);
+
+                $alat = inventaris::find($item['inventaris_id']);
+                if ($alat && (int) $item['jumlah'] > $alat->qty_baik) {
+                    $mengandungKurangBaik = true;
+                }
             }
         });
 
-        return redirect()
+        $response = redirect()
             ->route('peminjaman.index')
-            ->with('success', 'Pengajuan peminjaman multi-alat berhasil diajukan.');
+            ->with('success', 'Pengajuan peminjaman berhasil diajukan.');
+
+        if ($mengandungKurangBaik) {
+            $response->with('warning', 'Perhatian: Terdapat alat dengan kondisi kurang baik yang ikut dipinjam dalam pengajuan ini.');
+        }
+
+        return $response;
     }
 
     public function kembalikan(Request $request, Peminjaman $peminjaman): RedirectResponse

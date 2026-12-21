@@ -84,7 +84,7 @@
             </div>
 
             <div class="mt-4 d-flex gap-2">
-                <button type="submit" class="btn btn-primary">Ajukan Peminjaman Multi-Alat</button>
+                <button type="submit" class="btn btn-primary">Ajukan Peminjaman</button>
                 <a href="{{ route('peminjaman.index') }}" class="btn btn-secondary">Batal</a>
             </div>
         </form>
