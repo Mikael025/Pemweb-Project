@@ -45,6 +45,11 @@ class Peminjaman extends Model
         return $this->hasMany(PeminjamanDetail::class, 'peminjaman_id');
     }
 
+    public function returns(): HasMany
+    {
+        return $this->hasMany(PeminjamanReturn::class, 'peminjaman_id');
+    }
+
     public function penerima(): BelongsTo
     {
         return $this->belongsTo(User::class, 'diterima_oleh');

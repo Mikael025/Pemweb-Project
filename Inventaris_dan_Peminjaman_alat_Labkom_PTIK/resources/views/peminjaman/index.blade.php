@@ -62,6 +62,8 @@
                         <td>
                             @if ($status === 'sedang_dipinjam')
                                 <span class="badge bg-primary">Sedang Dipinjam</span>
+                            @elseif ($status === 'sebagian_dikembalikan')
+                                <span class="badge bg-warning text-dark">Sebagian Dikembalikan</span>
                             @elseif ($status === 'sudah_balik')
                                 <span class="badge bg-secondary">Dikembalikan</span>
                             @else
@@ -78,17 +80,12 @@
                         </td>
                         @if ($bisaProsesKembali)
                             <td>
-                                @if ($status === 'sedang_dipinjam')
-                                    <form action="{{ route('peminjaman.kembalikan', $item) }}" method="POST"
-                                          onsubmit="return confirm('Tandai barang ini sudah dikembalikan?');">
-                                        @csrf
-                                        @method('PATCH')
-                                        <button type="submit" class="btn btn-sm btn-success">
-                                            Tandai Dikembalikan
-                                        </button>
-                                    </form>
+                                @if ($status !== 'sudah_balik')
+                                    <a href="{{ route('peminjaman.form-kembalikan', $item) }}" class="btn btn-sm btn-success">
+                                        Proses Pengembalian
+                                    </a>
                                 @else
-                                    <span class="text-muted small">-</span>
+                                    <span class="text-muted small">Selesai</span>
                                 @endif
                             </td>
                         @endif

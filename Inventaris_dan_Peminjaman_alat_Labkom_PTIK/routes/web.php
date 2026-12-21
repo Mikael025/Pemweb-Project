@@ -27,6 +27,8 @@ Route::middleware('auth')->group(function () {
         'inventaris' => 'inventari',
     ]);
     Route::resource('peminjaman', PeminjamanController::class)->only(['index', 'create', 'store']);
-    Route::patch('/peminjaman/{peminjaman}/kembalikan', [PeminjamanController::class, 'kembalikan'])
+    Route::get('/peminjaman/{peminjaman}/kembalikan', [PeminjamanController::class, 'formKembalikan'])
+        ->name('peminjaman.form-kembalikan');
+    Route::patch('/peminjaman/{peminjaman}/kembalikan', [PeminjamanController::class, 'prosesKembalikan'])
         ->name('peminjaman.kembalikan');
 });
