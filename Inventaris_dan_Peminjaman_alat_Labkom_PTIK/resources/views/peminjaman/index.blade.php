@@ -38,8 +38,24 @@
                     <tr>
                         <td>{{ $peminjamans->firstItem() + $loop->index }}</td>
                         <td>{{ $item->user->name ?? '-' }}</td>
-                        <td>{{ $item->inventaris->name ?? '-' }}</td>
-                        <td>{{ $item->jumlah }}</td>
+                        <td>
+                            <ul class="mb-0 ps-3">
+                                @forelse ($item->details as $detail)
+                                    <li>{{ $detail->inventaris->name ?? '-' }}</li>
+                                @empty
+                                    <li>{{ $item->inventaris->name ?? '-' }}</li>
+                                @endforelse
+                            </ul>
+                        </td>
+                        <td>
+                            <ul class="mb-0 list-unstyled">
+                                @forelse ($item->details as $detail)
+                                    <li><span class="badge bg-secondary">{{ $detail->jumlah }} unit</span></li>
+                                @empty
+                                    <li><span class="badge bg-secondary">{{ $item->jumlah }} unit</span></li>
+                                @endforelse
+                            </ul>
+                        </td>
                         <td>{{ $item->tanggal_pinjam }}</td>
                         <td>{{ $item->tanggal_kembali }}</td>
                         <td>{{ $item->keperluan }}</td>

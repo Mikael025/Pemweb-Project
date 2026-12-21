@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StorePeminjamanRequest;
 use App\Models\inventaris;
 use App\Models\Peminjaman;
+use App\Models\PeminjamanDetail;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,7 +28,7 @@ class PeminjamanController extends Controller implements HasMiddleware
 
     public function index(): View
     {
-        $query = Peminjaman::with(['user', 'inventaris', 'penerima'])->latest();
+        $query = Peminjaman::with(['user', 'inventaris', 'details.inventaris', 'penerima'])->latest();
 
         /** @var User $user */
         $user = Auth::user();
@@ -46,8 +47,10 @@ class PeminjamanController extends Controller implements HasMiddleware
     {
         $inventaris = inventaris::whereRaw('(qty_baik + qty_kurang_baik) > 0')->get()->map(function ($alat) {
             $totalLayak = $alat->qty_baik + $alat->qty_kurang_baik;
-            $sedangDipinjam = Peminjaman::where('inventaris_id', $alat->id)
-                ->where('status', 'sedang_dipinjam')
+            $sedangDipinjam = PeminjamanDetail::whereHas('peminjaman', function ($q) {
+                $q->where('status', 'sedang_dipinjam');
+            })
+                ->where('inventaris_id', $alat->id)
                 ->sum('jumlah');
 
             $alat->total_layak = $totalLayak;
@@ -62,19 +65,31 @@ class PeminjamanController extends Controller implements HasMiddleware
 
     public function store(StorePeminjamanRequest $request): RedirectResponse
     {
-        Peminjaman::create([
-            'user_id'         => Auth::id(),
-            'inventaris_id'   => $request->inventaris_id,
-            'jumlah'          => $request->jumlah,
-            'tanggal_pinjam'  => $request->tanggal_pinjam,
-            'tanggal_kembali' => $request->tanggal_kembali,
-            'keperluan'       => $request->keperluan,
-            'status'          => 'sedang_dipinjam',
-        ]);
+        $items = $request->input('items', []);
+        $firstItem = $items[0] ?? ['inventaris_id' => null, 'jumlah' => 1];
+
+        DB::transaction(function () use ($request, $items, $firstItem) {
+            $peminjaman = Peminjaman::create([
+                'user_id'         => Auth::id(),
+                'inventaris_id'   => $firstItem['inventaris_id'],
+                'jumlah'          => $firstItem['jumlah'],
+                'tanggal_pinjam'  => $request->tanggal_pinjam,
+                'tanggal_kembali' => $request->tanggal_kembali,
+                'keperluan'       => $request->keperluan,
+                'status'          => 'sedang_dipinjam',
+            ]);
+
+            foreach ($items as $item) {
+                $peminjaman->details()->create([
+                    'inventaris_id' => $item['inventaris_id'],
+                    'jumlah'        => $item['jumlah'],
+                ]);
+            }
+        });
 
         return redirect()
             ->route('peminjaman.index')
-            ->with('success', 'Pengajuan peminjaman alat berhasil. Status: Sedang Dipinjam.');
+            ->with('success', 'Pengajuan peminjaman multi-alat berhasil diajukan.');
     }
 
     public function kembalikan(Request $request, Peminjaman $peminjaman): RedirectResponse
@@ -109,9 +124,6 @@ class PeminjamanController extends Controller implements HasMiddleware
                 'diterima_oleh'        => Auth::id(),
                 'catatan_pengembalian' => $validated['catatan_pengembalian'] ?? null,
             ]);
-
-            // Stok tersedia di create() sudah otomatis dihitung dari status 'sedang_dipinjam',
-            // sehingga tidak perlu menambah qty_baik secara manual di sini.
         });
 
         return redirect()

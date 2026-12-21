@@ -3,7 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\inventaris;
-use App\Models\Peminjaman;
+use App\Models\PeminjamanDetail;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -17,11 +17,12 @@ class StorePeminjamanRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'inventaris_id'   => ['required', 'integer', 'exists:inventaris,id'],
-            'jumlah'          => ['required', 'integer', 'min:1'],
-            'tanggal_pinjam'  => ['required', 'date', 'after_or_equal:today'],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.inventaris_id' => ['required', 'integer', 'exists:inventaris,id'],
+            'items.*.jumlah' => ['required', 'integer', 'min:1'],
+            'tanggal_pinjam' => ['required', 'date', 'after_or_equal:today'],
             'tanggal_kembali' => ['required', 'date', 'after_or_equal:tanggal_pinjam'],
-            'keperluan'       => ['required', 'string', 'max:1000'],
+            'keperluan' => ['required', 'string', 'max:1000'],
         ];
     }
 
@@ -29,36 +30,56 @@ class StorePeminjamanRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
-                $alat = inventaris::find($this->input('inventaris_id'));
-                if (! $alat) {
-                    return;
-                }
+                $items = $this->input('items', []);
+                $selectedInventarisIds = [];
 
-                $jumlahPinjam = (int) $this->input('jumlah', 0);
+                foreach ($items as $index => $item) {
+                    $inventarisId = $item['inventaris_id'] ?? null;
+                    $jumlahPinjam = (int) ($item['jumlah'] ?? 0);
 
-                // Pengecekan 1: Total alat yang layak pinjam (baik + kurang baik)
-                $totalLayak = $alat->qty_baik + $alat->qty_kurang_baik;
+                    if (! $inventarisId) {
+                        continue;
+                    }
 
-                if ($jumlahPinjam > $totalLayak) {
-                    $validator->errors()->add(
-                        'jumlah',
-                        "Jumlah pinjam tidak boleh melebihi total alat kondisi Baik dan Kurang Baik ({$totalLayak} unit)."
-                    );
-                    return;
-                }
+                    if (in_array($inventarisId, $selectedInventarisIds)) {
+                        $validator->errors()->add(
+                            "items.{$index}.inventaris_id",
+                            'Alat yang sama tidak boleh dipilih lebih dari sekali dalam satu pengajuan.'
+                        );
+                        continue;
+                    }
+                    $selectedInventarisIds[] = $inventarisId;
 
-                // Pengecekan 2: Kurangi dengan jumlah yang sedang dipinjam saat ini
-                $sedangDipinjam = Peminjaman::where('inventaris_id', $alat->id)
-                    ->where('status', 'sedang_dipinjam')
-                    ->sum('jumlah');
+                    $alat = inventaris::find($inventarisId);
+                    if (! $alat) {
+                        continue;
+                    }
 
-                $sisaTersedia = max(0, $totalLayak - $sedangDipinjam);
+                    $totalLayak = $alat->qty_baik + $alat->qty_kurang_baik;
 
-                if ($jumlahPinjam > $sisaTersedia) {
-                    $validator->errors()->add(
-                        'jumlah',
-                        "Alat tidak mencukupi. Total layak: {$totalLayak} unit, sedang dipinjam: {$sedangDipinjam} unit, sisa tersedia: {$sisaTersedia} unit."
-                    );
+                    if ($jumlahPinjam > $totalLayak) {
+                        $validator->errors()->add(
+                            "items.{$index}.jumlah",
+                            "Jumlah pinjam untuk {$alat->name} melebihi total alat kondisi Baik dan Kurang Baik ({$totalLayak} unit)."
+                        );
+                        continue;
+                    }
+
+                    $sedangDipinjam = PeminjamanDetail::whereHas('peminjaman', function ($q) {
+                        $q->where('status', 'sedang_dipinjam');
+                    })
+                        ->where('inventaris_id', $alat->id)
+                        ->sum('jumlah');
+
+                    $sisaTersedia = max(0, $totalLayak - $sedangDipinjam);
+
+                    if ($jumlahPinjam > $sisaTersedia) {
+                        $msg = "Stok {$alat->name} tidak mencukupi. Sisa tersedia: {$sisaTersedia} unit.";
+                        if ($alat->qty_kurang_baik > 0) {
+                            $msg .= " (Terdapat {$alat->qty_kurang_baik} unit kondisi kurang baik).";
+                        }
+                        $validator->errors()->add("items.{$index}.jumlah", $msg);
+                    }
                 }
             },
         ];
@@ -70,8 +91,9 @@ class StorePeminjamanRequest extends FormRequest
             'required' => ':attribute wajib diisi.',
             'integer' => ':attribute harus berupa bilangan bulat.',
             'date' => ':attribute harus berupa tanggal yang valid.',
-            'exists' => ':attribute yang dipilih tidak valid atau tidak ditemukan.',
-            'jumlah.min' => 'Jumlah pinjam minimal :min unit.',
+            'exists' => ':attribute yang dipilih tidak valid.',
+            'items.required' => 'Minimal harus memilih 1 alat untuk dipinjam.',
+            'items.min' => 'Minimal harus memilih 1 alat untuk dipinjam.',
             'tanggal_pinjam.after_or_equal' => 'Tanggal pinjam minimal hari ini.',
             'tanggal_kembali.after_or_equal' => 'Tanggal kembali harus sama dengan atau setelah tanggal pinjam.',
             'keperluan.max' => 'Keperluan peminjaman maksimal :max karakter.',
@@ -81,11 +103,12 @@ class StorePeminjamanRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'inventaris_id'   => 'Alat inventaris',
-            'jumlah'          => 'Jumlah pinjam',
-            'tanggal_pinjam'  => 'Tanggal pinjam',
+            'items' => 'Daftar alat',
+            'items.*.inventaris_id' => 'Alat inventaris',
+            'items.*.jumlah' => 'Jumlah pinjam',
+            'tanggal_pinjam' => 'Tanggal pinjam',
             'tanggal_kembali' => 'Tanggal kembali',
-            'keperluan'       => 'Keperluan peminjaman',
+            'keperluan' => 'Keperluan peminjaman',
         ];
     }
 }

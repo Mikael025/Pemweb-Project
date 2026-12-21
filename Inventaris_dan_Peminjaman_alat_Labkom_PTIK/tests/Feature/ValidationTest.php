@@ -194,21 +194,23 @@ class ValidationTest extends TestCase
 
         // Input kosong
         $this->post(route('peminjaman.store'), [])
-            ->assertSessionHasErrors(['inventaris_id', 'jumlah', 'tanggal_pinjam', 'tanggal_kembali', 'keperluan']);
+            ->assertSessionHasErrors(['items', 'tanggal_pinjam', 'tanggal_kembali', 'keperluan']);
 
-        // Jumlah melebihi stok baik (tersedia 2, minta 5)
+        // Jumlah melebihi stok total layak (tersedia 3: 2 baik + 1 kurang baik, minta 5)
         $this->post(route('peminjaman.store'), [
-            'inventaris_id' => $item->id,
-            'jumlah' => 5,
+            'items' => [
+                ['inventaris_id' => $item->id, 'jumlah' => 5]
+            ],
             'tanggal_pinjam' => date('Y-m-d'),
             'tanggal_kembali' => date('Y-m-d', strtotime('+1 day')),
             'keperluan' => 'Praktikum jaringan',
-        ])->assertSessionHasErrors(['jumlah']);
+        ])->assertSessionHasErrors(['items.0.jumlah']);
 
         // Tanggal pinjam sebelum hari ini (masa lalu)
         $this->post(route('peminjaman.store'), [
-            'inventaris_id' => $item->id,
-            'jumlah' => 1,
+            'items' => [
+                ['inventaris_id' => $item->id, 'jumlah' => 1]
+            ],
             'tanggal_pinjam' => date('Y-m-d', strtotime('-2 days')),
             'tanggal_kembali' => date('Y-m-d'),
             'keperluan' => 'Praktikum jaringan',
@@ -216,26 +218,31 @@ class ValidationTest extends TestCase
 
         // Tanggal kembali sebelum tanggal pinjam
         $this->post(route('peminjaman.store'), [
-            'inventaris_id' => $item->id,
-            'jumlah' => 1,
+            'items' => [
+                ['inventaris_id' => $item->id, 'jumlah' => 1]
+            ],
             'tanggal_pinjam' => date('Y-m-d', strtotime('+3 days')),
             'tanggal_kembali' => date('Y-m-d', strtotime('+1 day')),
             'keperluan' => 'Praktikum jaringan',
         ])->assertSessionHasErrors(['tanggal_kembali']);
 
-        // Pengajuan valid berhasil
+        // Pengajuan valid berhasil (Multi-alat)
         $this->post(route('peminjaman.store'), [
-            'inventaris_id' => $item->id,
-            'jumlah' => 2,
+            'items' => [
+                ['inventaris_id' => $item->id, 'jumlah' => 2]
+            ],
             'tanggal_pinjam' => date('Y-m-d'),
             'tanggal_kembali' => date('Y-m-d', strtotime('+2 days')),
             'keperluan' => 'Praktikum kabel UTP',
         ])->assertRedirect(route('peminjaman.index'));
 
         $this->assertDatabaseHas('peminjaman', [
+            'user_id' => $this->admin->id,
+            'status' => 'sedang_dipinjam',
+        ]);
+        $this->assertDatabaseHas('peminjaman_details', [
             'inventaris_id' => $item->id,
             'jumlah' => 2,
-            'status' => 'sedang_dipinjam',
         ]);
     }
 
