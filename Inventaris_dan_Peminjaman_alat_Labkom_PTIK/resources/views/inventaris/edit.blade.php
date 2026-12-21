@@ -6,7 +6,7 @@
 <div class="card">
     <div class="card-header">Edit Data Inventaris</div>
     <div class="card-body">
-        <form action="{{ route('inventaris.update', $inventari) }}" method="POST">
+        <form action="{{ route('inventaris.update', $inventari) }}" method="POST" enctype="multipart/form-data">
             @csrf
             @method('PUT')
             <div class="row g-3">
@@ -111,6 +111,46 @@
                         <div class="invalid-feedback">{{ $message }}</div>
                     @enderror
                 </div>
+
+                <hr class="my-3">
+                <div class="col-12">
+                    <h5 class="mb-3">Foto Barang Saat Ini</h5>
+                    @if ($inventari->fotos->count() > 0)
+                        <div class="row g-2 mb-3">
+                            @foreach ($inventari->fotos as $foto)
+                                <div class="col-md-3 text-center border p-2 rounded">
+                                    <img src="{{ asset('storage/' . $foto->file_path) }}" alt="Foto" class="img-fluid rounded mb-2" style="max-height: 120px; object-fit: cover;">
+                                    <p class="small text-muted mb-1">{{ $foto->caption ?? '(Tanpa Keterangan)' }}</p>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" name="delete_fotos[]" value="{{ $foto->id }}" id="del_foto_{{ $foto->id }}">
+                                        <label class="form-check-label text-danger small" for="del_foto_{{ $foto->id }}">Hapus foto ini</label>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @else
+                        <p class="text-muted small">Belum ada foto yang diunggah untuk barang ini.</p>
+                    @endif
+
+                    <h5 class="mb-3 mt-4">Tambah Foto Baru & Keterangan (Opsional)</h5>
+                    <div id="foto-wrapper" class="row g-2">
+                        <div class="col-md-6">
+                            <label class="form-label">File Foto</label>
+                            <input type="file" name="fotos[]" class="form-control @error('fotos.*') is-invalid @enderror" accept="image/*">
+                            @error('fotos.*')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Keterangan Foto (Opsional)</label>
+                            <input type="text" name="captions[]" class="form-control @error('captions.*') is-invalid @enderror" placeholder="Contoh: Tampak samping">
+                            @error('captions.*')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-secondary mt-2" id="btn-tambah-foto">+ Tambah Foto Lain</button>
+                </div>
             </div>
 
             <div class="mt-3">
@@ -118,6 +158,20 @@
                 <a href="{{ route('inventaris.index') }}" class="btn btn-secondary">Batal</a>
             </div>
         </form>
+
+        <script>
+            document.getElementById('btn-tambah-foto').addEventListener('click', function () {
+                let wrapper = document.getElementById('foto-wrapper');
+                let divFoto = document.createElement('div');
+                divFoto.className = 'col-md-6 mt-2';
+                divFoto.innerHTML = '<label class="form-label">File Foto Lain</label><input type="file" name="fotos[]" class="form-control" accept="image/*">';
+                let divCaption = document.createElement('div');
+                divCaption.className = 'col-md-6 mt-2';
+                divCaption.innerHTML = '<label class="form-label">Keterangan Foto (Opsional)</label><input type="text" name="captions[]" class="form-control" placeholder="Contoh: Tampak belakang">';
+                wrapper.appendChild(divFoto);
+                wrapper.appendChild(divCaption);
+            });
+        </script>
     </div>
 </div>
 @endsection

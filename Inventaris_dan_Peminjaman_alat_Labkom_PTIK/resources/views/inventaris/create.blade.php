@@ -6,7 +6,7 @@
 <div class="card">
     <div class="card-header">Tambah Data Inventaris</div>
     <div class="card-body">
-        <form action="{{ route('inventaris.store') }}" method="POST">
+        <form action="{{ route('inventaris.store') }}" method="POST" enctype="multipart/form-data">
             @csrf
             <div class="row g-3">
                 <div class="col-md-6">
@@ -110,6 +110,28 @@
                         <div class="invalid-feedback">{{ $message }}</div>
                     @enderror
                 </div>
+
+                <hr class="my-3">
+                <div class="col-12">
+                    <h5 class="mb-3">Foto Barang & Keterangan (Opsional)</h5>
+                    <div id="foto-wrapper" class="row g-2">
+                        <div class="col-md-6">
+                            <label class="form-label">File Foto</label>
+                            <input type="file" name="fotos[]" class="form-control @error('fotos.*') is-invalid @enderror" accept="image/*">
+                            @error('fotos.*')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Keterangan Foto (Opsional)</label>
+                            <input type="text" name="captions[]" class="form-control @error('captions.*') is-invalid @enderror" placeholder="Contoh: Tampak depan">
+                            @error('captions.*')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+                    </div>
+                    <button type="button" class="btn btn-sm btn-outline-secondary mt-2" id="btn-tambah-foto">+ Tambah Foto Lain</button>
+                </div>
             </div>
 
             <div class="mt-3">
@@ -117,6 +139,20 @@
                 <a href="{{ route('inventaris.index') }}" class="btn btn-secondary">Batal</a>
             </div>
         </form>
+
+        <script>
+            document.getElementById('btn-tambah-foto').addEventListener('click', function () {
+                let wrapper = document.getElementById('foto-wrapper');
+                let divFoto = document.createElement('div');
+                divFoto.className = 'col-md-6 mt-2';
+                divFoto.innerHTML = '<label class="form-label">File Foto Lain</label><input type="file" name="fotos[]" class="form-control" accept="image/*">';
+                let divCaption = document.createElement('div');
+                divCaption.className = 'col-md-6 mt-2';
+                divCaption.innerHTML = '<label class="form-label">Keterangan Foto (Opsional)</label><input type="text" name="captions[]" class="form-control" placeholder="Contoh: Tampak belakang">';
+                wrapper.appendChild(divFoto);
+                wrapper.appendChild(divCaption);
+            });
+        </script>
     </div>
 </div>
 @endsection

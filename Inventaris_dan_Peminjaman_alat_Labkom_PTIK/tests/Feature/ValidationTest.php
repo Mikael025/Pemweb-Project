@@ -235,7 +235,7 @@ class ValidationTest extends TestCase
         $this->assertDatabaseHas('peminjaman', [
             'inventaris_id' => $item->id,
             'jumlah' => 2,
-            'status' => 'pending',
+            'status' => 'sedang_dipinjam',
         ]);
     }
 

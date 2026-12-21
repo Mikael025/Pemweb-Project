@@ -11,6 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 
 class InventarisController extends Controller implements HasMiddleware
@@ -76,7 +77,27 @@ class InventarisController extends Controller implements HasMiddleware
      */
     public function store(StoreInventarisRequest $request): RedirectResponse
     {
-        inventaris::create($request->validated());
+        $validated = $request->validated();
+        $fotos = $request->file('fotos', []);
+        $captions = $request->input('captions', []);
+
+        unset($validated['fotos'], $validated['captions']);
+
+        $inventaris = inventaris::create($validated);
+
+        if (!empty($fotos)) {
+            foreach ($fotos as $index => $foto) {
+                if ($foto && $foto->isValid()) {
+                    $path = $foto->store('inventaris', 'public');
+                    $caption = $captions[$index] ?? null;
+
+                    $inventaris->fotos()->create([
+                        'file_path' => $path,
+                        'caption' => $caption,
+                    ]);
+                }
+            }
+        }
 
         return redirect()
             ->route('inventaris.index')
@@ -88,7 +109,7 @@ class InventarisController extends Controller implements HasMiddleware
      */
     public function show(inventaris $inventari): View
     {
-        $inventari->load(['category', 'location']);
+        $inventari->load(['category', 'location', 'fotos']);
 
         return view('inventaris.show', compact('inventari'));
     }
@@ -98,6 +119,7 @@ class InventarisController extends Controller implements HasMiddleware
      */
     public function edit(inventaris $inventari): View
     {
+        $inventari->load('fotos');
         $kategoris = kategori::all();
         $lokasis = lokasi::all();
 
@@ -109,7 +131,38 @@ class InventarisController extends Controller implements HasMiddleware
      */
     public function update(UpdateInventarisRequest $request, inventaris $inventari): RedirectResponse
     {
-        $inventari->update($request->validated());
+        $validated = $request->validated();
+        $fotos = $request->file('fotos', []);
+        $captions = $request->input('captions', []);
+        $deleteFotoIds = $request->input('delete_fotos', []);
+
+        unset($validated['fotos'], $validated['captions'], $validated['delete_fotos']);
+
+        $inventari->update($validated);
+
+        if (!empty($deleteFotoIds)) {
+            $fotosHapus = $inventari->fotos()->whereIn('id', $deleteFotoIds)->get();
+            foreach ($fotosHapus as $fotoHapus) {
+                if (Storage::disk('public')->exists($fotoHapus->file_path)) {
+                    Storage::disk('public')->delete($fotoHapus->file_path);
+                }
+                $fotoHapus->delete();
+            }
+        }
+
+        if (!empty($fotos)) {
+            foreach ($fotos as $index => $foto) {
+                if ($foto && $foto->isValid()) {
+                    $path = $foto->store('inventaris', 'public');
+                    $caption = $captions[$index] ?? null;
+
+                    $inventari->fotos()->create([
+                        'file_path' => $path,
+                        'caption' => $caption,
+                    ]);
+                }
+            }
+        }
 
         return redirect()
             ->route('inventaris.index')
@@ -121,6 +174,13 @@ class InventarisController extends Controller implements HasMiddleware
      */
     public function destroy(inventaris $inventari): RedirectResponse
     {
+        $inventari->load('fotos');
+        foreach ($inventari->fotos as $foto) {
+            if (Storage::disk('public')->exists($foto->file_path)) {
+                Storage::disk('public')->delete($foto->file_path);
+            }
+        }
+
         $inventari->delete();
 
         return redirect()

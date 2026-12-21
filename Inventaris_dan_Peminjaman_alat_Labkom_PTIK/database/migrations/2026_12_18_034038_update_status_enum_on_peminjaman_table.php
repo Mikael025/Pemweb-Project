@@ -7,8 +7,10 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // 1. Perluas ENUM sementara agar menerima nilai lama dan baru
-        DB::statement("ALTER TABLE peminjaman MODIFY COLUMN status ENUM('pending', 'disetujui', 'ditolak', 'dikembalikan', 'sedang_dipinjam', 'sudah_balik') NOT NULL DEFAULT 'sedang_dipinjam'");
+        if (DB::getDriverName() !== 'sqlite') {
+            // 1. Perluas ENUM sementara agar menerima nilai lama dan baru
+            DB::statement("ALTER TABLE peminjaman MODIFY COLUMN status ENUM('pending', 'disetujui', 'ditolak', 'dikembalikan', 'sedang_dipinjam', 'sudah_balik') NOT NULL DEFAULT 'sedang_dipinjam'");
+        }
 
         // 2. Ubah data lama ke nilai baru
         DB::table('peminjaman')
@@ -19,13 +21,17 @@ return new class extends Migration
             ->whereIn('status', ['ditolak', 'dikembalikan'])
             ->update(['status' => 'sudah_balik']);
 
-        // 3. Persempit ENUM menjadi 2 status saja
-        DB::statement("ALTER TABLE peminjaman MODIFY COLUMN status ENUM('sedang_dipinjam', 'sudah_balik') NOT NULL DEFAULT 'sedang_dipinjam'");
+        if (DB::getDriverName() !== 'sqlite') {
+            // 3. Persempit ENUM menjadi 2 status saja
+            DB::statement("ALTER TABLE peminjaman MODIFY COLUMN status ENUM('sedang_dipinjam', 'sudah_balik') NOT NULL DEFAULT 'sedang_dipinjam'");
+        }
     }
 
     public function down(): void
     {
-        DB::statement("ALTER TABLE peminjaman MODIFY COLUMN status ENUM('pending', 'disetujui', 'ditolak', 'dikembalikan', 'sedang_dipinjam', 'sudah_balik') NOT NULL DEFAULT 'pending'");
+        if (DB::getDriverName() !== 'sqlite') {
+            DB::statement("ALTER TABLE peminjaman MODIFY COLUMN status ENUM('pending', 'disetujui', 'ditolak', 'dikembalikan', 'sedang_dipinjam', 'sudah_balik') NOT NULL DEFAULT 'pending'");
+        }
 
         DB::table('peminjaman')
             ->where('status', 'sedang_dipinjam')
@@ -35,6 +41,8 @@ return new class extends Migration
             ->where('status', 'sudah_balik')
             ->update(['status' => 'dikembalikan']);
 
-        DB::statement("ALTER TABLE peminjaman MODIFY COLUMN status ENUM('pending', 'disetujui', 'ditolak', 'dikembalikan') NOT NULL DEFAULT 'pending'");
+        if (DB::getDriverName() !== 'sqlite') {
+            DB::statement("ALTER TABLE peminjaman MODIFY COLUMN status ENUM('pending', 'disetujui', 'ditolak', 'dikembalikan') NOT NULL DEFAULT 'pending'");
+        }
     }
 };

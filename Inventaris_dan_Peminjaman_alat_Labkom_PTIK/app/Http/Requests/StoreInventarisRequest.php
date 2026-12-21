@@ -42,6 +42,8 @@ class StoreInventarisRequest extends FormRequest
             'qty_rusak' => ['required', 'integer', 'min:0'],
             'specific_location' => ['nullable', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:2000'],
+            'fotos.*' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp', 'max:2048'],
+            'captions.*' => ['nullable', 'string', 'max:255'],
         ];
     }
 
@@ -90,6 +92,10 @@ class StoreInventarisRequest extends FormRequest
             'purchase_year.digits' => 'Tahun pembelian harus berupa :digits digit tahun.',
             'purchase_year.min' => 'Tahun pembelian minimal tahun :min.',
             'purchase_year.max' => 'Tahun pembelian tidak boleh melebihi tahun sekarang (:max).',
+            'fotos.*.image' => 'File foto harus berupa gambar.',
+            'fotos.*.mimes' => 'Format foto harus berupa jpeg, png, jpg, atau webp.',
+            'fotos.*.max' => 'Ukuran foto maksimal 2MB.',
+            'captions.*.max' => 'Keterangan foto maksimal :max karakter.',
         ];
     }
 
@@ -112,6 +118,8 @@ class StoreInventarisRequest extends FormRequest
             'qty_rusak' => 'Jumlah rusak',
             'specific_location' => 'Lokasi spesifik',
             'notes' => 'Catatan',
+            'fotos.*' => 'Foto barang',
+            'captions.*' => 'Keterangan foto',
         ];
     }
 }

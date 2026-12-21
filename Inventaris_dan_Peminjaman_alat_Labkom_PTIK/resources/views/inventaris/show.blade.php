@@ -29,6 +29,30 @@
             </tr>
             <tr><th>Catatan</th><td>{{ $inventari->notes ?? '-' }}</td></tr>
         </table>
+
+        <div class="mt-4">
+            <h5 class="mb-3">Galeri Foto Barang</h5>
+            @if ($inventari->fotos->count() > 0)
+                <div class="row g-3">
+                    @foreach ($inventari->fotos as $foto)
+                        <div class="col-md-3">
+                            <div class="card h-100 shadow-sm">
+                                <a href="{{ asset('storage/' . $foto->file_path) }}" target="_blank">
+                                    <img src="{{ asset('storage/' . $foto->file_path) }}" alt="Foto Barang" class="card-img-top" style="height: 180px; object-fit: cover;">
+                                </a>
+                                @if ($foto->caption)
+                                    <div class="card-body p-2">
+                                        <p class="card-text small text-muted mb-0">{{ $foto->caption }}</p>
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            @else
+                <p class="text-muted small">Belum ada foto yang diunggah untuk inventaris ini.</p>
+            @endif
+        </div>
     </div>
     <div class="card-footer">
         <a href="{{ route('inventaris.index') }}" class="btn btn-secondary">Kembali</a>

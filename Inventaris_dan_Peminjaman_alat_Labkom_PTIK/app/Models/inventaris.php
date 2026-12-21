@@ -31,4 +31,9 @@ class inventaris extends Model
     {
         return $this->belongsTo(lokasi::class, 'location_id');
     }
+
+    public function fotos()
+    {
+        return $this->hasMany(InventarisFoto::class, 'inventaris_id');
+    }
 }
