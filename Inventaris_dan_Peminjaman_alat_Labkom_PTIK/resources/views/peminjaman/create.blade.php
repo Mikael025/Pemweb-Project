@@ -15,7 +15,8 @@
                         <option value="">-- Pilih Alat yang Tersedia --</option>
                         @foreach ($inventaris as $alat)
                             <option value="{{ $alat->id }}" {{ old('inventaris_id') == $alat->id ? 'selected' : '' }}>
-                                {{ $alat->code ? '[' . $alat->code . '] ' : '' }}{{ $alat->name }} (Baik: {{ $alat->qty_baik }} unit, Kurang Baik: {{ $alat->qty_kurang_baik }} unit)
+                                {{ $alat->code ? '[' . $alat->code . '] ' : '' }}{{ $alat->name }}
+                                (Total Layak: {{ $alat->total_layak }}, Sedang Dipinjam: {{ $alat->sedang_dipinjam }}, Sisa: {{ $alat->sisa_tersedia }} unit)
                             </option>
                         @endforeach
                     </select>

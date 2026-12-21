@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\inventaris;
+use App\Models\Peminjaman;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
 
@@ -29,12 +30,35 @@ class StorePeminjamanRequest extends FormRequest
         return [
             function (Validator $validator): void {
                 $alat = inventaris::find($this->input('inventaris_id'));
-                if ($alat && (int) $this->input('jumlah') > $alat->qty_baik) {
-                    $msg = "Stok alat kondisi baik hanya tersedia {$alat->qty_baik} unit.";
-                    if ($alat->qty_kurang_baik > 0) {
-                        $msg .= " Terdapat juga {$alat->qty_kurang_baik} unit dalam kondisi kurang baik yang dapat dipinjam.";
-                    }
-                    $validator->errors()->add('jumlah', $msg);
+                if (! $alat) {
+                    return;
+                }
+
+                $jumlahPinjam = (int) $this->input('jumlah', 0);
+
+                // Pengecekan 1: Total alat yang layak pinjam (baik + kurang baik)
+                $totalLayak = $alat->qty_baik + $alat->qty_kurang_baik;
+
+                if ($jumlahPinjam > $totalLayak) {
+                    $validator->errors()->add(
+                        'jumlah',
+                        "Jumlah pinjam tidak boleh melebihi total alat kondisi Baik dan Kurang Baik ({$totalLayak} unit)."
+                    );
+                    return;
+                }
+
+                // Pengecekan 2: Kurangi dengan jumlah yang sedang dipinjam saat ini
+                $sedangDipinjam = Peminjaman::where('inventaris_id', $alat->id)
+                    ->where('status', 'sedang_dipinjam')
+                    ->sum('jumlah');
+
+                $sisaTersedia = max(0, $totalLayak - $sedangDipinjam);
+
+                if ($jumlahPinjam > $sisaTersedia) {
+                    $validator->errors()->add(
+                        'jumlah',
+                        "Alat tidak mencukupi. Total layak: {$totalLayak} unit, sedang dipinjam: {$sedangDipinjam} unit, sisa tersedia: {$sisaTersedia} unit."
+                    );
                 }
             },
         ];
