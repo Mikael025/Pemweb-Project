@@ -5,6 +5,7 @@ use App\Http\Controllers\InventarisController;
 use App\Http\Controllers\KategoriController;
 use App\Http\Controllers\LokasiController;
 use App\Http\Controllers\PeminjamanController;
+use App\Http\Controllers\SuratBebasLabController;
 use Illuminate\Support\Facades\Route;
 
 // Redirect halaman utama langsung ke index inventaris
@@ -31,4 +32,11 @@ Route::middleware('auth')->group(function () {
         ->name('peminjaman.form-kembalikan');
     Route::patch('/peminjaman/{peminjaman}/kembalikan', [PeminjamanController::class, 'prosesKembalikan'])
         ->name('peminjaman.kembalikan');
+
+    // Surat Bebas Lab (BL-11)
+    Route::get('/surat-bebas-lab/cetak/{suratBebasLab}', [SuratBebasLabController::class, 'cetak'])
+        ->name('surat-bebas-lab.cetak');
+    Route::resource('surat-bebas-lab', SuratBebasLabController::class)->parameters([
+        'surat-bebas-lab' => 'suratBebasLab',
+    ])->except(['show', 'edit', 'update']);
 });

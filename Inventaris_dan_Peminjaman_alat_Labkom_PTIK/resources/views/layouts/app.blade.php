@@ -37,6 +37,11 @@
                             <a class="nav-link {{ request()->routeIs('peminjaman.*') ? 'active' : '' }}" href="{{ route('peminjaman.index') }}">Peminjaman</a>
                         </li>
                     @endcan
+                    @can('surat_bebas_lab.view')
+                        <li class="nav-item">
+                            <a class="nav-link {{ request()->routeIs('surat-bebas-lab.*') ? 'active' : '' }}" href="{{ route('surat-bebas-lab.index') }}">Surat Bebas Lab</a>
+                        </li>
+                    @endcan
                 </ul>
                 <div class="d-flex align-items-center gap-2 text-light">
                     <span class="small">

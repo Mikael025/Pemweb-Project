@@ -32,6 +32,8 @@ class RolePermissionSeeder extends Seeder
             'lokasi.delete',
             'peminjaman.view',
             'peminjaman.create',
+            'surat_bebas_lab.view',
+            'surat_bebas_lab.create',
         ];
 
         foreach ($permissions as $permission) {
@@ -54,6 +56,8 @@ class RolePermissionSeeder extends Seeder
             'lokasi.view',
             'peminjaman.view',
             'peminjaman.create',
+            'surat_bebas_lab.view',
+            'surat_bebas_lab.create',
         ]);
 
         $staffRole = Role::firstOrCreate(['name' => 'staff', 'guard_name' => 'web']);
@@ -63,6 +67,8 @@ class RolePermissionSeeder extends Seeder
             'lokasi.view',
             'peminjaman.view',
             'peminjaman.create',
+            'surat_bebas_lab.view',
+            'surat_bebas_lab.create',
         ]);
     }
 }
