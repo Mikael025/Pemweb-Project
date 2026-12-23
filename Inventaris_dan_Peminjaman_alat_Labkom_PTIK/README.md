@@ -1,6 +1,6 @@
 # Inventaris dan Peminjaman Alat Labkom PTIK
 
-Aplikasi web berbasis Laravel untuk mengelola inventaris, data kategori, lokasi laboratorium (Lab), serta pengajuan dan pengembalian peminjaman alat di Laboratorium Komputer PTIK.
+Aplikasi web berbasis Laravel untuk mengelola inventaris, data kategori, lokasi laboratorium (Lab), pengajuan peminjaman multi-alat, pengembalian sebagian (partial return), hingga penerbitan **Surat Bebas Lab (BL-11)** di Laboratorium Komputer PTIK.
 
 ## Fitur Utama
 
@@ -8,17 +8,24 @@ Aplikasi web berbasis Laravel untuk mengelola inventaris, data kategori, lokasi 
    - Pencatatan detail barang (kode, nama, merek/model, tahun pembelian).
    - Rincian kondisi barang secara spesifik: Jumlah **Baik**, **Kurang Baik**, dan **Rusak** (dengan total otomatis).
    - Pencarian berdasarkan nama/kode dan filter berdasarkan Kategori serta Lokasi (Lab).
+   - **Fitur Foto Inventaris**: Pengunggahan foto alat dengan keterangan opsional untuk dokumentasi visual barang.
 
 2. **Manajemen Kategori & Lokasi**:
    - Pengelompokan alat berdasarkan kategori.
    - Manajemen ruangan laboratorium (Lab) beserta keterangan gedung/lantai.
 
-3. **Peminjaman & Pengembalian Alat**:
-   - Pengajuan peminjaman alat oleh pengguna (Staff/Mahasiswa/Dosen).
-   - Validasi stok otomatis: validasi ketersediaan unit kondisi **Baik**, peringatan unit **Kurang Baik** (yang tidak dapat dipinjam), serta validasi rentang tanggal pinjam dan kembali.
-   - Fitur pemrosesan pengembalian barang (`sedang_dipinjam` $\rightarrow$ `sudah_balik`) oleh Admin/Teknisi/Staff dengan catatan pengembalian.
+3. **Peminjaman & Pengembalian Alat (Multi-Alat & Pengembalian Sebagian)**:
+   - **Peminjaman Multi-Alat**: Pengguna dapat meminjam beberapa jenis alat sekaligus dalam satu kali pengajuan peminjaman.
+   - Validasi stok otomatis: ketersediaan unit kondisi **Baik** dan **Kurang Baik**, serta validasi rentang tanggal pinjam dan kembali.
+   - **Pengembalian Sebagian (Partial Return) & Event Log (`peminjaman_returns`)**: Petugas dapat mengembalikan barang secara bertahap (sebagian atau seluruhnya), mencatat kondisi saat diterima (**Baik**, **Kurang Baik**, **Rusak**), mencatat catatan per item, serta melihat riwayat log pengembalian secara transparan.
 
-4. **Autentikasi & Hak Akses (RBAC)**:
+4. **Surat Bebas Lab (BL-11)**:
+   - Penerbitan surat keterangan bebas tanggungan alat laboratorium bagi mahasiswa/peminjam.
+   - Input manual data pemohon (**Nama**, **NIM**, **Alamat**, dan **Catatan**).
+   - Penomoran surat otomatis berformat resmi lab (`BL-11/LABKOM-PTIK/[ROM_BULAN]/[TAHUN]/[NOMOR_URUT]`).
+   - Halaman **Preview & Cetak Surat** resmi dengan kop surat, isi pernyataan, dan tanda tangan penandatangan yang mendukung format cetak/PDF bersih via browser (`@media print`).
+
+5. **Autentikasi & Hak Akses (RBAC)**:
    - Berbasis *Spatie Laravel Permission*.
    - Peran (Roles): **Admin**, **Teknisi**, dan **Staff**.
 
@@ -69,8 +76,8 @@ Pastikan perangkat Anda telah terinstal:
    DB_PASSWORD=
    ```
 
-6. **Jalankan Migrasi Database dan Seeder**:
-   Perintah ini akan membuat tabel-tabel database, mendefinisikan permission & role, serta membuat akun demo bawaan:
+6. **Jalankan Migrasi Database dan Seeder (Termasuk Inventaris & Role)**:
+   Perintah ini akan membuat seluruh tabel, mendefinisikan permission & role, mengisi data seeder inventaris, serta membuat akun demo bawaan:
    ```bash
    php artisan migrate:fresh --seed
    ```
