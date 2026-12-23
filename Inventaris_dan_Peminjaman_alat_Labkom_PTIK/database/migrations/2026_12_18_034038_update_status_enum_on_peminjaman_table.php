@@ -23,7 +23,7 @@ return new class extends Migration
 
         if (DB::getDriverName() !== 'sqlite') {
             // 3. Persempit ENUM menjadi 2 status saja
-            DB::statement("ALTER TABLE peminjaman MODIFY COLUMN status ENUM('sedang_dipinjam', 'sudah_balik') NOT NULL DEFAULT 'sedang_dipinjam'");
+            DB::statement("ALTER TABLE peminjaman MODIFY COLUMN status ENUM('sedang_dipinjam', 'sudah_balik', 'sebagian_dikembalikan') NOT NULL DEFAULT 'sedang_dipinjam'");
         }
     }
 
@@ -42,7 +42,7 @@ return new class extends Migration
             ->update(['status' => 'dikembalikan']);
 
         if (DB::getDriverName() !== 'sqlite') {
-            DB::statement("ALTER TABLE peminjaman MODIFY COLUMN status ENUM('pending', 'disetujui', 'ditolak', 'dikembalikan') NOT NULL DEFAULT 'pending'");
+            DB::statement("ALTER TABLE peminjaman MODIFY COLUMN status ENUM('pending', 'disetujui', 'ditolak', 'dikembalikan', 'sebagian_dikembalikan') NOT NULL DEFAULT 'pending'");
         }
     }
 };

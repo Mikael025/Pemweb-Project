@@ -11,11 +11,11 @@ class InventarisSeeder extends Seeder
 {
     public function run(): void
     {
-        $kategoriJaringan = kategori::where('name', 'Alat Jaringan')->firstOrFail();
-        $kategoriReparasi = kategori::where('name', 'Alat Reparasi')->firstOrFail();
+        $kategoriJaringan = kategori::firstOrCreate(['name' => 'Alat Jaringan'], ['description' => 'Peralatan jaringan komputer']);
+        $kategoriReparasi = kategori::firstOrCreate(['name' => 'Alat Reparasi'], ['description' => 'Peralatan perbaikan dan reparasi']);
 
-        $lab01 = lokasi::where('lab', 'LAB 01')->firstOrFail();
-        $lab02 = lokasi::where('lab', 'LAB 02')->firstOrFail();
+        $lab01 = lokasi::firstOrCreate(['lab' => 'LAB 01'], ['keterangan' => 'Laboratorium Komputer 1']);
+        $lab02 = lokasi::firstOrCreate(['lab' => 'LAB 02'], ['keterangan' => 'Laboratorium Komputer 2']);
 
         $items = [
             // ===== Alat Jaringan =====

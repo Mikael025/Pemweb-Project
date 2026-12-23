@@ -22,7 +22,7 @@ class PeminjamanController extends Controller implements HasMiddleware
         return [
             new Middleware('permission:peminjaman.view', only: ['index']),
             new Middleware('permission:peminjaman.create', only: ['create', 'store']),
-            new Middleware('role:admin|teknisi|staff', only: ['kembalikan']),
+            new Middleware('role:admin|teknisi|staff', only: ['formKembalikan', 'prosesKembalikan', 'kembalikan']),
         ];
     }
 
@@ -40,7 +40,12 @@ class PeminjamanController extends Controller implements HasMiddleware
 
         $peminjamans = $query->paginate(10);
 
-        return view('peminjaman.index', compact('peminjamans'));
+        // Statistik ringkasan
+        $sedangDipinjamCount = Peminjaman::where('status', 'sedang_dipinjam')->count();
+        $sebagianCount = Peminjaman::where('status', 'sebagian_dikembalikan')->count();
+        $selesaiCount = Peminjaman::where('status', 'sudah_balik')->count();
+
+        return view('peminjaman.index', compact('peminjamans', 'sedangDipinjamCount', 'sebagianCount', 'selesaiCount'));
     }
 
     public function create(): View
@@ -48,10 +53,10 @@ class PeminjamanController extends Controller implements HasMiddleware
         $inventaris = inventaris::whereRaw('(qty_baik + qty_kurang_baik) > 0')->get()->map(function ($alat) {
             $totalLayak = $alat->qty_baik + $alat->qty_kurang_baik;
             $sedangDipinjam = PeminjamanDetail::whereHas('peminjaman', function ($q) {
-                $q->where('status', 'sedang_dipinjam');
+                $q->whereIn('status', ['sedang_dipinjam', 'sebagian_dikembalikan']);
             })
                 ->where('inventaris_id', $alat->id)
-                ->sum('jumlah');
+                ->sum(DB::raw('jumlah - jumlah_dikembalikan'));
 
             $alat->total_layak = $totalLayak;
             $alat->sedang_dipinjam = $sedangDipinjam;
@@ -85,6 +90,7 @@ class PeminjamanController extends Controller implements HasMiddleware
                 $peminjaman->details()->create([
                     'inventaris_id' => $item['inventaris_id'],
                     'jumlah'        => $item['jumlah'],
+                    'jumlah_dikembalikan' => 0,
                 ]);
 
                 $alat = inventaris::find($item['inventaris_id']);
@@ -105,7 +111,13 @@ class PeminjamanController extends Controller implements HasMiddleware
         return $response;
     }
 
-    public function kembalikan(Request $request, Peminjaman $peminjaman): RedirectResponse
+    public function formKembalikan(Peminjaman $peminjaman): View
+    {
+        $peminjaman->load(['user', 'details.inventaris', 'returns.penerima', 'returns.inventaris']);
+        return view('peminjaman.kembalikan', compact('peminjaman'));
+    }
+
+    public function prosesKembalikan(Request $request, Peminjaman $peminjaman): RedirectResponse
     {
         /** @var User $user */
         $user = Auth::user();
@@ -116,31 +128,84 @@ class PeminjamanController extends Controller implements HasMiddleware
             'Hanya admin atau staff yang dapat memproses pengembalian barang.'
         );
 
-        $statusSelesai = 'sudah_balik';
+        $returnsInput = $request->input('returns', []);
 
-        if ($peminjaman->status === $statusSelesai) {
-            return back()->with('error', 'Peminjaman ini sudah ditandai dikembalikan sebelumnya.');
-        }
+        DB::transaction(function () use ($peminjaman, $returnsInput) {
+            foreach ($returnsInput as $ret) {
+                $jumlahKembali = (int) ($ret['jumlah_kembali'] ?? 0);
+                if ($jumlahKembali <= 0) {
+                    continue;
+                }
 
-        if ($peminjaman->status !== 'sedang_dipinjam') {
-            return back()->with('error', 'Hanya peminjaman yang sedang dipinjam yang dapat dikembalikan.');
-        }
+                $detailId = $ret['detail_id'] ?? null;
+                $detail = PeminjamanDetail::findOrFail($detailId);
 
-        $validated = $request->validate([
-            'catatan_pengembalian' => ['nullable', 'string', 'max:500'],
-        ]);
+                $sisa = $detail->jumlah - $detail->jumlah_dikembalikan;
+                if ($jumlahKembali > $sisa) {
+                    $jumlahKembali = $sisa;
+                }
 
-        DB::transaction(function () use ($peminjaman, $statusSelesai, $validated) {
-            $peminjaman->update([
-                'status'               => $statusSelesai,
-                'tanggal_dikembalikan' => now(),
-                'diterima_oleh'        => Auth::id(),
-                'catatan_pengembalian' => $validated['catatan_pengembalian'] ?? null,
-            ]);
+                // Update jumlah dikembalikan pada detail
+                $detail->increment('jumlah_dikembalikan', $jumlahKembali);
+
+                // Buat log pengembalian
+                $peminjaman->returns()->create([
+                    'peminjaman_detail_id' => $detail->id,
+                    'inventaris_id' => $detail->inventaris_id,
+                    'jumlah_dikembalikan' => $jumlahKembali,
+                    'kondisi_terima' => $ret['kondisi_terima'] ?? 'baik',
+                    'catatan' => $ret['catatan'] ?? null,
+                    'diterima_oleh' => Auth::id(),
+                ]);
+
+                // Update stok inventaris sesuai kondisi terima
+                $alat = inventaris::find($detail->inventaris_id);
+                if ($alat) {
+                    $kondisi = $ret['kondisi_terima'] ?? 'baik';
+                    if ($kondisi === 'baik') {
+                        $alat->increment('qty_baik', $jumlahKembali);
+                    } elseif ($kondisi === 'kurang_baik') {
+                        $alat->increment('qty_kurang_baik', $jumlahKembali);
+                    } else {
+                        $alat->increment('qty_rusak', $jumlahKembali);
+                    }
+                }
+            }
+
+            // Periksa apakah semua item sudah dikembalikan sepenuhnya
+            $peminjaman->load('details');
+            $semuaLunas = true;
+            $adaSebagian = false;
+
+            foreach ($peminjaman->details as $det) {
+                if ($det->jumlah_dikembalikan < $det->jumlah) {
+                    $semuaLunas = false;
+                }
+                if ($det->jumlah_dikembalikan > 0) {
+                    $adaSebagian = true;
+                }
+            }
+
+            if ($semuaLunas) {
+                $peminjaman->update([
+                    'status' => 'sudah_balik',
+                    'tanggal_dikembalikan' => now(),
+                    'diterima_oleh' => Auth::id(),
+                ]);
+            } elseif ($adaSebagian) {
+                $peminjaman->update([
+                    'status' => 'sebagian_dikembalikan',
+                ]);
+            }
         });
 
         return redirect()
             ->route('peminjaman.index')
-            ->with('success', 'Pengembalian barang berhasil diproses.');
+            ->with('success', 'Proses pengembalian barang berhasil disimpan.');
+    }
+
+    public function kembalikan(Request $request, Peminjaman $peminjaman): RedirectResponse
+    {
+        return $this->prosesKembalikan($request, $peminjaman);
     }
 }

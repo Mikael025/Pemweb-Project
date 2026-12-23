@@ -10,7 +10,7 @@
 
 <div class="page-header animate-fade-up">
     <div>
-        <h4 class="mb-1"><i class="bi bi-file-earmark-text text-primary me-2"></i>Daftar Surat Bebas Lab (BL-11)</h4>
+        <h4 class="mb-1"><i class="bi bi-file-earmark-text text-primary me-2"></i>Daftar Surat Bebas Lab </h4>
         <p class="text-muted small mb-0">Riwayat penerbitan surat keterangan bebas tanggungan alat laboratorium.</p>
     </div>
     @can('surat_bebas_lab.create')

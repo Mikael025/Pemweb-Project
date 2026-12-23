@@ -16,7 +16,7 @@ return new class extends Migration
             $table->date('tanggal_pinjam');
             $table->date('tanggal_kembali');
             $table->text('keperluan');
-            $table->enum('status', ['pending', 'disetujui', 'ditolak', 'dikembalikan'])->default('pending');
+            $table->enum('status', ['pending', 'disetujui', 'ditolak', 'sebagian_dikembalikan' ,'dikembalikan'])->default('pending');
             $table->timestamps();
         });
     }
