@@ -3,7 +3,7 @@
 @section('title', 'Edit Inventaris')
 
 @section('content')
-<div class="card">
+<div class="card animate-fade-up">
     <div class="card-header">Edit Data Inventaris</div>
     <div class="card-body">
         <form action="{{ route('inventaris.update', $inventari) }}" method="POST" enctype="multipart/form-data">

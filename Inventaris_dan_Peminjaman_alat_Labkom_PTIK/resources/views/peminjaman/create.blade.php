@@ -3,7 +3,7 @@
 @section('title', 'Ajukan Peminjaman Multi-Alat')
 
 @section('content')
-<div class="card">
+<div class="card animate-fade-up">
     <div class="card-header">Form Pengajuan Peminjaman Multi-Alat</div>
     <div class="card-body">
         <form action="{{ route('peminjaman.store') }}" method="POST" id="form-peminjaman">

@@ -3,7 +3,7 @@
 @section('title', 'Edit Kategori')
 
 @section('content')
-<div class="card">
+<div class="card animate-fade-up">
     <div class="card-header">Edit Kategori</div>
     <div class="card-body">
         <form action="{{ route('kategori.update', $kategori) }}" method="POST">

@@ -3,9 +3,9 @@
 @section('title', 'Proses Pengembalian Peminjaman')
 
 @section('content')
-<div class="card mb-4">
-    <div class="card-header bg-primary text-white">
-        <h5 class="mb-0">Proses Pengembalian Barang</h5>
+<div class="card mb-4 animate-fade-up">
+    <div class="card-header text-white" style="background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%);">
+        <h5 class="mb-0"><i class="bi bi-box-arrow-in-left me-2"></i>Proses Pengembalian Barang</h5>
     </div>
     <div class="card-body">
         <div class="row mb-3">
@@ -88,9 +88,9 @@
 </div>
 
 {{-- Riwayat Event Log Pengembalian --}}
-<div class="card">
-    <div class="card-header bg-secondary text-white">
-        <h5 class="mb-0">Riwayat Event Log Pengembalian</h5>
+<div class="card animate-fade-up animate-delay-1">
+    <div class="card-header">
+        <h5 class="mb-0"><i class="bi bi-clock-history me-2 text-primary"></i>Riwayat Event Log Pengembalian</h5>
     </div>
     <div class="card-body">
         @if ($peminjaman->returns->count() > 0)

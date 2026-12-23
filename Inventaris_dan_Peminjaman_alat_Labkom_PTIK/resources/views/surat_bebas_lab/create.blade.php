@@ -16,7 +16,7 @@
             <strong>Catatan Petugas:</strong> Sebelum menerbitkan surat ini, pastikan Anda telah memeriksa catatan/riwayat peminjaman untuk memastikan mahasiswa yang bersangkutan sudah mengembalikan seluruh alat laboratorium.
         </div>
 
-        <div class="card shadow-sm">
+        <div class="card animate-fade-up animate-delay-1">
             <div class="card-body">
                 <form action="{{ route('surat-bebas-lab.store') }}" method="POST">
                     @csrf

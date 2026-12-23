@@ -3,7 +3,7 @@
 @section('title', 'Tambah Kategori')
 
 @section('content')
-<div class="card">
+<div class="card animate-fade-up">
     <div class="card-header">Tambah Kategori</div>
     <div class="card-body">
         <form action="{{ route('kategori.store') }}" method="POST">
